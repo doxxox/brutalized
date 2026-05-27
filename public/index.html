@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BRUTALIZED | 1v1 PSL Arena</title>
+  <meta name="description" content="PSL-powered 1v1 face-rating battle arena.">
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js" crossorigin="anonymous"></script>
+  
+  <script src="app.js" defer></script>
+</head>
+<body>
+
+  <!-- Age Gate Overlay -->
+  <div id="age-gate" data-screen="agegate" class="active">
+    <div class="age-gate-content">
+      <div class="logo">BRUTALIZED</div>
+      <p>18+ ONLY · LIVE VIDEO PLATFORM</p>
+      <div class="age-gate-actions">
+        <button id="btn-enter" class="btn btn-primary">I AM 18+ — ENTER</button>
+        <button id="btn-under" class="btn btn-muted">I AM UNDER 18</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header id="site-header" style="display:none;">
+    <a href="#" class="logo" onclick="showScreen('lobby')">BRUTALIZED</a>
+    <div class="header-right">
+      <a href="#" class="nav-link" onclick="openHowToMog()">HOW TO MOG ?</a>
+      <div class="online-indicator">
+        <div class="dot"></div>
+        <span id="header-online">0 ONLINE</span>
+      </div>
+      <div class="leaderboard-pill" onclick="showScreen('leaderboard')">
+        🏆 LEADERBOARD
+      </div>
+      <div class="user-avatar-wrap" id="header-user" onclick="openAccountSettings()">
+        <!-- JS will populate avatar and name -->
+      </div>
+    </div>
+  </header>
+
+  <!-- Announcements -->
+  <div id="banner-announcement">
+    <span id="announcement-msg"></span>
+    <button id="btn-close-announcement" class="btn-close">&times;</button>
+  </div>
+
+  <!-- Main Lobby -->
+  <section id="screen-lobby" data-screen="lobby">
+    <div class="lobby-container">
+      <div class="lobby-grid">
+        <!-- Card 1 -->
+        <div class="lobby-card" id="card-arena" onclick="openMatchTypeModal()">
+          <div class="card-icon">🎮</div>
+          <h2 class="card-title">ARENA</h2>
+          <div class="card-subtitle">OG RATING SYSTEM</div>
+          <div class="stats-inner-card" id="stats-casual">
+            <div class="stats-row">
+              <span class="stats-user"><span id="lobby-c-name">Username</span> <span id="lobby-c-tier"></span></span>
+              <span class="stats-record mono-font" id="lobby-c-record">0W - 0L</span>
+            </div>
+            <div class="stats-row">
+              <span class="stats-elo mono-font" id="lobby-c-elo">400</span>
+              <span class="stats-record mono-font">Appeal: <span id="lobby-c-appeal">—</span></span>
+            </div>
+            <div class="progress-wrap"><div class="progress-fill" id="lobby-c-progress"></div></div>
+          </div>
+        </div>
+
+        <!-- Card 2 -->
+        <div class="lobby-card" id="card-ranked" onclick="openMatchTypeModal('ranked')">
+          <div class="card-icon">⚔️</div>
+          <h2 class="card-title">RANKED BETA</h2>
+          <div class="card-subtitle">NEW RATING SYSTEM</div>
+          <div class="card-tags">
+            <span class="tag">📊 STATS</span>
+            <span class="tag">🛡️ CLANS (SOON)</span>
+          </div>
+          <div class="stats-inner-card" id="stats-ranked">
+             <div class="stats-row">
+              <span class="stats-user"><span id="lobby-r-name">Username</span> <span id="lobby-r-tier"></span></span>
+              <span class="stats-record mono-font" id="lobby-r-record">0W - 0L</span>
+            </div>
+            <div class="stats-row">
+              <span class="stats-elo mono-font" id="lobby-r-elo">400</span>
+            </div>
+             <div class="progress-wrap"><div class="progress-fill" id="lobby-r-progress"></div></div>
+          </div>
+        </div>
+
+        <!-- Card 3 -->
+        <div class="lobby-card" id="card-customs" onclick="openCustomRoomModal()">
+          <div class="card-icon">🌐</div>
+          <h2 class="card-title">CUSTOMS</h2>
+          <div class="card-subtitle">TOURNAMENTS & 1V1S</div>
+        </div>
+
+        <!-- Card 4 -->
+        <div class="lobby-card" id="card-lab" onclick="startCameraCheck('lab')">
+          <div class="card-icon">👤</div>
+          <h2 class="card-title">THE LAB</h2>
+          <div class="card-subtitle">SOLO CALIBRATION</div>
+        </div>
+      </div>
+      
+      <p class="privacy-notice">
+        ⚠️ Brutalized does not sell, store, or use your face to train AI models.
+      </p>
+    </div>
+  </section>
+
+  <!-- Match Type Modal -->
+  <div class="modal-overlay" id="modal-match-type">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title display-font">SELECT MATCH TYPE</h3>
+        <button class="btn-close" onclick="closeModals()">&times;</button>
+      </div>
+      <div class="modal-body flex-col">
+        <button class="btn btn-secondary" onclick="startCameraCheck('queue', 'casual')">
+          🎮 CASUAL (No ELO change)
+        </button>
+        <button class="btn btn-primary" onclick="startCameraCheck('queue', 'ranked')">
+          ⚔️ RANKED (ELO gain/loss)
+        </button>
+        <button class="btn btn-muted" onclick="closeModals()">CANCEL</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Room Modal -->
+  <div class="modal-overlay" id="modal-custom-room">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title display-font">CUSTOM ROOM</h3>
+        <button class="btn-close" onclick="closeModals()">&times;</button>
+      </div>
+      <div class="modal-body flex-col">
+        <button class="btn btn-secondary" id="btn-generate-code">GENERATE CODE</button>
+        <div class="room-code-display" id="display-room-code">------</div>
+        <div style="text-align:center; color:var(--text-muted);">─── or ───</div>
+        <input type="text" id="input-join-code" class="input-field" placeholder="ENTER 6-CHAR CODE" maxlength="6">
+        <button class="btn btn-primary" id="btn-join-room">JOIN ROOM</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Camera Check Screen -->
+  <section id="screen-camera" data-screen="camera">
+    <div class="camera-check-card">
+      <h2 class="display-font" style="margin-bottom:20px; font-size:2.5rem; text-align:center;">CAMERA CHECK</h2>
+      <div class="video-preview-wrap">
+        <video id="camera-preview" autoplay playsinline muted></video>
+      </div>
+      <ul class="check-list">
+        <li class="check-item" id="check-device"><span class="check-icon">⏳</span> <span class="lbl">Detecting device...</span></li>
+        <li class="check-item" id="check-lighting"><span class="check-icon">⏳</span> <span class="lbl">Checking lighting...</span></li>
+        <li class="check-item" id="check-framing"><span class="check-icon">⏳</span> <span class="lbl">Checking framing...</span></li>
+      </ul>
+      <button id="btn-camera-continue" class="btn btn-primary" style="width:100%" disabled>LOOKS GOOD — CONTINUE</button>
+    </div>
+  </section>
+
+  <!-- The Lab -->
+  <section id="screen-lab" data-screen="lab">
+    <div class="lab-container">
+      <div class="lab-video-wrap">
+        <video id="lab-video" autoplay playsinline muted></video>
+        <canvas id="lab-canvas"></canvas>
+      </div>
+      <div class="lab-results">
+        <h2 class="display-font" style="font-size:3rem; margin-bottom:30px;">CALIBRATING...</h2>
+        <div class="psl-bars">
+          <div class="psl-bar-wrap">
+            <div class="psl-bar-label"><span>Symmetry</span><span id="val-sym">0%</span></div>
+            <div class="psl-bar-bg"><div class="psl-bar-fill" id="bar-sym"></div></div>
+          </div>
+          <div class="psl-bar-wrap">
+            <div class="psl-bar-label"><span>Harmony</span><span id="val-har">0%</span></div>
+            <div class="psl-bar-bg"><div class="psl-bar-fill" id="bar-har"></div></div>
+          </div>
+          <div class="psl-bar-wrap">
+            <div class="psl-bar-label"><span>Jaw</span><span id="val-jaw">0%</span></div>
+            <div class="psl-bar-bg"><div class="psl-bar-fill" id="bar-jaw"></div></div>
+          </div>
+          <div class="psl-bar-wrap">
+            <div class="psl-bar-label"><span>Skin</span><span id="val-skn">0%</span></div>
+            <div class="psl-bar-bg"><div class="psl-bar-fill" id="bar-skn"></div></div>
+          </div>
+          <div class="psl-bar-wrap">
+            <div class="psl-bar-label"><span>Canthal Tilt</span><span id="val-can">0%</span></div>
+            <div class="psl-bar-bg"><div class="psl-bar-fill" id="bar-can"></div></div>
+          </div>
+        </div>
+        <div class="final-psl" style="display:none;" id="lab-final-results">
+          <div class="psl-score-huge mono-font" id="lab-psl-score">0.0</div>
+          <div class="tier-badge" id="lab-tier" style="margin-top:10px; font-size:1.2rem;"></div>
+          <div style="margin-top:30px; display:flex; gap:12px;">
+            <button class="btn btn-primary" id="btn-enter-queue" style="flex:1">ENTER QUEUE</button>
+            <button class="btn btn-secondary" id="btn-lab-rescan" style="flex:1">RESCAN</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Queue Screen -->
+  <section id="screen-queue" data-screen="queue">
+    <div class="queue-container">
+      <h1 class="searching-title display-font">SEARCHING THE ARENA...</h1>
+      <div class="queue-stats">
+        <div class="q-stat">
+          <span class="q-val" id="queue-online-count">0</span>
+          <span class="q-lbl">ONLINE</span>
+        </div>
+        <div class="q-stat">
+          <span class="q-val" id="queue-in-queue">0</span>
+          <span class="q-lbl">IN QUEUE</span>
+        </div>
+        <div class="q-stat">
+          <span class="q-val" id="queue-wait-time">0:00</span>
+          <span class="q-lbl">WAIT</span>
+        </div>
+      </div>
+      <div class="mono-font" style="color:var(--text-muted); margin-bottom:30px;">
+        ELO RANGE: ±<span id="queue-elo-range">100</span>
+      </div>
+      <button id="btn-cancel-queue" class="btn btn-danger" onclick="leaveQueue()">CANCEL</button>
+    </div>
+  </section>
+
+  <!-- Arena Screen -->
+  <section id="screen-arena" data-screen="arena">
+    <div class="arena-container">
+      <div class="arena-timer-wrap">
+        <div id="arena-timer" class="arena-timer display-font">15</div>
+      </div>
+      
+      <div class="arena-videos">
+        <div class="vs-badge">VS</div>
+        
+        <!-- P1 / Self -->
+        <div class="player-feed" id="feed-p1">
+          <video id="video-self" autoplay playsinline muted></video>
+          <div class="player-info-overlay">
+            <div class="player-name" id="arena-p1-name">YOU</div>
+            <div class="player-psl" id="arena-p1-psl">...</div>
+          </div>
+        </div>
+        
+        <!-- P2 / Opponent -->
+        <div class="player-feed" id="feed-p2">
+          <video id="video-opponent" autoplay playsinline></video> <!-- no mute for remote if we had audio -->
+          <div class="player-info-overlay">
+            <div class="player-name" id="arena-p2-name">OPPONENT</div>
+            <div class="player-psl" id="arena-p2-psl">...</div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="vote-section">
+        <div class="vote-bar-wrap">
+          <div class="vote-fill-p1" id="vote-bar-p1"></div>
+          <div class="vote-fill-p2" id="vote-bar-p2"></div>
+          <div class="vote-percentages">
+            <span id="vote-pct-p1">50%</span>
+            <span id="vote-pct-p2">50%</span>
+          </div>
+        </div>
+        <div class="vote-actions">
+          <button class="btn btn-primary" id="btn-vote-p1">▲ VOTE YOU</button>
+          <button class="btn btn-primary" id="btn-vote-p2" style="background:var(--accent-blue); border-color:var(--accent-blue);">VOTE OPPONENT ▲</button>
+        </div>
+        <div class="spectator-info">
+          Live voters: <span id="live-voters">0</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Post Match Screen -->
+  <section id="screen-postmatch" data-screen="postmatch">
+    <div class="postmatch-card">
+      <h1 id="pm-result" class="pm-banner display-font">VICTORY</h1>
+      <div id="pm-audience" class="pm-audience mono-font">Audience: 64% in your favor</div>
+      
+      <div id="pm-elo-section" class="pm-elo-sec">
+        <div class="mono-font" style="color:var(--text-muted); margin-bottom:10px;">ELO</div>
+        <div class="pm-elo-text mono-font">
+          <span id="pm-elo-before">400</span> → <span id="pm-elo-after">424</span>
+          <span id="pm-elo-diff" class="pm-elo-diff">(+24)</span>
+        </div>
+      </div>
+      <div id="pm-streak" class="mono-font" style="margin-bottom:30px; color:var(--text-muted);">Streak: W1</div>
+      
+      <div class="pm-actions">
+        <button id="btn-new-match" class="btn btn-primary">FIND NEW MATCH</button>
+        <button id="btn-rematch" class="btn btn-secondary">REMATCH</button>
+        <button id="btn-report" class="btn btn-danger" onclick="openReportModal()">REPORT PLAYER</button>
+        <button id="btn-return-lobby" class="btn btn-muted" onclick="showScreen('lobby')">RETURN TO MENU</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Report Modal -->
+  <div class="modal-overlay" id="modal-report">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title display-font">REPORT PLAYER</h3>
+        <button class="btn-close" onclick="closeModals()">&times;</button>
+      </div>
+      <div class="modal-body flex-col">
+        <select id="report-reason" class="input-field" style="text-align:left;">
+          <option value="inappropriate">Inappropriate behavior / Nudity</option>
+          <option value="cheating">Cheating / Spoofing camera</option>
+          <option value="underage">Underage</option>
+          <option value="other">Other</option>
+        </select>
+        <textarea id="report-detail" class="input-field" style="text-align:left; min-height:80px; text-transform:none;" placeholder="Additional details..."></textarea>
+        <button class="btn btn-danger" id="btn-report-submit">SUBMIT REPORT</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leaderboard Screen -->
+  <section id="screen-leaderboard" data-screen="leaderboard">
+    <div class="leaderboard-container">
+      <div class="lb-header">
+        <h1 class="display-font" style="font-size:3rem;">GLOBAL LEADERBOARD</h1>
+        <button class="btn btn-secondary" onclick="showScreen('lobby')">BACK TO LOBBY</button>
+      </div>
+      <div class="lb-table-wrap">
+        <table id="leaderboard-table">
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Player</th>
+              <th>Wins</th>
+              <th>ELO</th>
+              <th>Tier</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- JS populated -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Account Settings Modal -->
+  <div class="modal-overlay" id="modal-account">
+    <div class="modal-box" style="max-width:700px;">
+      <div class="modal-header">
+        <h3 class="modal-title display-font">ACCOUNT SETTINGS</h3>
+        <button class="btn-close" onclick="closeModals()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="profile-main">
+          <div class="avatar-circle" id="acc-avatar">?</div>
+          <div>
+            <div style="font-size:1.5rem; font-weight:bold; font-family:var(--font-mono);" id="acc-name">USERNAME</div>
+            <div style="display:flex; gap:8px; margin-top:8px;" id="acc-badges"></div>
+          </div>
+        </div>
+        
+        <div class="account-grid">
+          <div>
+            <div class="account-section">
+              <div class="account-section-title display-font">PROFILE IDENTITY</div>
+              <div class="mono-font" style="color:var(--text-muted);">
+                Name: <span id="acc-display-name">---</span><br>
+                Email: <span id="acc-email">---</span>
+              </div>
+            </div>
+            <div class="account-section">
+              <div class="account-section-title display-font">COUNTRY</div>
+              <div class="mono-font" id="acc-country">🌍 Unknown</div>
+            </div>
+          </div>
+          <div>
+            <div class="account-section" id="acc-auth-section">
+              <div class="account-section-title display-font">ACCOUNT ACTIONS</div>
+              <button class="btn btn-secondary" style="width:100%; margin-bottom:8px;" onclick="window.location.href='/auth/google'">SIGN IN WITH GOOGLE</button>
+            </div>
+            <div class="account-section">
+              <div class="account-section-title display-font">TROPHY CASE</div>
+              <div id="acc-trophies"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Banned Screen -->
+  <div id="screen-banned" data-screen="banned" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:var(--bg-base); z-index:99999; flex-direction:column; align-items:center; justify-content:center; text-align:center;">
+    <h1 class="ban-title display-font">BANNED</h1>
+    <p style="font-size:1.2rem; margin-bottom:10px;">Reason: <span id="ban-reason" style="color:var(--text-muted)"></span></p>
+    <p style="font-size:1.2rem;">Expires: <span id="ban-until" style="color:var(--accent-red)"></span></p>
+  </div>
+
+  <!-- Maintenance Screen -->
+  <div id="screen-maintenance" data-screen="maintenance" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:var(--bg-base); z-index:99999; flex-direction:column; align-items:center; justify-content:center; text-align:center;">
+    <h1 class="display-font" style="font-size:5rem; color:var(--accent-gold); margin-bottom:20px;">MAINTENANCE</h1>
+    <p id="maintenance-msg" style="font-size:1.2rem; color:var(--text-muted);">Platform undergoing maintenance. Back soon!</p>
+  </div>
+
+  <!-- How to Mog Modal -->
+  <div class="modal-overlay" id="modal-how-to-mog">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title display-font">HOW TO MOG ?</h3>
+        <button class="btn-close" onclick="closeModals()">&times;</button>
+      </div>
+      <div class="modal-body flex-col" style="color:var(--text-muted); line-height:1.6;">
+        <p>Your PSL score is calculated locally on your device using 5 key facial metrics. No images are uploaded.</p>
+        <ul style="padding-left:20px; margin-top:10px;">
+          <li><strong style="color:var(--text-primary);">Symmetry (30%)</strong>: Alignment of facial features.</li>
+          <li><strong style="color:var(--text-primary);">Harmony (25%)</strong>: Rule of thirds vertical proportions.</li>
+          <li><strong style="color:var(--text-primary);">Jaw (20%)</strong>: Jaw width relative to face height.</li>
+          <li><strong style="color:var(--text-primary);">Canthal Tilt (15%)</strong>: Angle of the eyes.</li>
+          <li><strong style="color:var(--text-primary);">Skin (10%)</strong>: Texture uniformity.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>

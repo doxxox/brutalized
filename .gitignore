@@ -1,0 +1,5 @@
+node_modules/
+.env
+brutalized.db
+brutalized-sessions.db
+.bot_token

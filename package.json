@@ -1,0 +1,22 @@
+{
+  "name": "brutalized",
+  "version": "1.0.0",
+  "description": "PSL-powered 1v1 face-rating battle arena with Discord admin bot",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "bot": "node bot.js",
+    "dev": "concurrently \"node server.js\" \"node bot.js --color\""
+  },
+  "dependencies": {
+    "concurrently": "^8.2.2",
+    "discord.js": "^14.15.3",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "express-session": "^1.18.0",
+    "passport": "^0.7.0",
+    "passport-google-oauth20": "^2.0.0",
+    "socket.io": "^4.7.5",
+    "uuid": "^9.0.1"
+  }
+}
